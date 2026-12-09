@@ -2,6 +2,9 @@
 
 My daily-driver desktop: a black-and-white, translucent, minimal Hyprland setup with custom panels and scripts built on Quickshell, Waybar and Rofi.
 
+<p align="center"><img src="assets/demo.gif" alt="halo demo" width="900"></p>
+<p align="center"><a href="assets/demo.mp4">Full demo video (MP4)</a></p>
+
 <p align="center"><img src="screenshots/desktop.png" width="100%"></p>
 
 <table>
