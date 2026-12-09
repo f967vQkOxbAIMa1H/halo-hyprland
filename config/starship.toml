@@ -1,0 +1,32 @@
+# Monochrome pill prompt: black name in a light rounded pill
+add_newline = true
+format = """
+[](fg:#e6e6e6)$username$hostname[](fg:#e6e6e6)\
+ $directory$git_branch $character"""
+
+[username]
+show_always = true
+style_user = "bg:#e6e6e6 fg:#000000 bold"
+style_root = "bg:#e6e6e6 fg:#000000 bold"
+format = "[ $user]($style)"
+
+[hostname]
+ssh_only = false
+style = "bg:#e6e6e6 fg:#000000 bold"
+format = "[@$hostname ]($style)"
+
+[directory]
+style = "fg:#ffffff bold"
+format = "[$path]($style)"
+truncation_length = 1
+truncate_to_repo = false
+home_symbol = ""
+
+[git_branch]
+symbol = " "
+style = "fg:#9a9a9a"
+format = " [$symbol$branch]($style)"
+
+[character]
+success_symbol = "[❯](bold #ffffff)"
+error_symbol = "[❯](bold #7a7a7a)"

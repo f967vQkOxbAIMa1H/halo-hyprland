@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# eqpanel: toggle the Halo EQ panel (opens in place of the media panel)
+if pgrep -f 'quickshell/eqpanel' >/dev/null; then pkill -f 'quickshell/eqpanel'; exit 0; fi
+pkill -f 'quickshell.*mediapanel'
+setsid -f quickshell -p "$HOME/.config/quickshell/eqpanel" >/dev/null 2>&1

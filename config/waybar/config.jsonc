@@ -1,0 +1,82 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 40,
+  "margin-top": 8,
+  "margin-left": 14,
+  "margin-right": 14,
+  "spacing": 0,
+
+  "modules-left":   ["group/left"],
+  "modules-center": ["group/center"],
+  "modules-right":  ["group/right"],
+
+  "group/left":   { "orientation": "horizontal", "modules": ["custom/logo", "hyprland/workspaces", "custom/mediaplay", "mpris"] },
+  "group/center": { "orientation": "horizontal", "modules": ["clock"] },
+  "group/right":  { "orientation": "horizontal", "modules": ["custom/apps", "tray", "pulseaudio", "network", "bluetooth", "custom/power"] },
+
+  "custom/logo": {
+    "format": "󰣇",
+    "tooltip-format": "Wallpapers",
+    "on-click": "~/.local/bin/wall carousel"
+  },
+
+  "hyprland/workspaces": {
+    "format": "{id}",
+    "on-click": "activate",
+    "sort-by-number": true,
+    "persistent-workspaces": { "*": 5 }
+  },
+
+  "custom/mediaplay": {
+    "exec": "playerctl --follow status 2>/dev/null | sed -u -e s/^Playing$/󰏤/ -e s/^Paused$/󰐊/ -e s/^Stopped$//",
+    "on-click": "playerctl play-pause",
+    "tooltip": false
+  },
+
+  "mpris": {
+    "on-click": "~/.local/bin/mediapanel",
+    "format": "{title}",
+    "status-icons": { "playing": "󰏤", "paused": "󰐊", "stopped": "󰓛" },
+    "max-length": 32,
+    "tooltip": true,
+    "on-scroll-up": "playerctl next",
+    "on-scroll-down": "playerctl previous"
+  },
+
+  "clock": { "on-click": "~/.local/bin/clockpanel",
+    "format": "{:%I:%M %p   %a %b %d}",
+    "tooltip-format": "<tt>{calendar}</tt>"
+  },
+
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": "󰝟",
+    "format-icons": { "default": ["󰕿", "󰖀", "󰕾"] },
+    "on-click": "~/.local/bin/vol menu", "on-scroll-up": "~/.local/bin/vol up", "on-scroll-down": "~/.local/bin/vol down", "on-click-right": "pavucontrol",
+    "scroll-step": 5
+  },
+
+  "network": {
+    "format-wifi": "󰖩  {essid}",
+    "format-ethernet": "󰈀  Connected",
+    "format-disconnected": "󰖪  Offline",
+    "tooltip-format": "{ifname} · {ipaddr}"
+  },
+
+  "bluetooth": {
+    "format": "󰂯",
+    "format-connected": "󰂱 {num_connections}",
+    "format-off": "󰂲",
+    "on-click": "blueman-manager"
+  },
+
+  "tray": { "icon-size": 16, "spacing": 8 },
+  "custom/apps": { "format": "", "tooltip-format": "Quick launch", "on-click": "~/.local/bin/quick" },
+
+  "custom/power": {
+    "format": "⏻",
+    "tooltip": false,
+    "on-click": "~/.config/waybar/powermenu.sh"
+  }
+}

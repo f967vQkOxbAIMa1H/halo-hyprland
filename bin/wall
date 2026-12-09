@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# wall: wallpaper switcher. Images -> awww (fade). Videos -> mpvpaper (looping, muted).
+# usage: wall {shuffle | pick | carousel | set <file> | add <file-or-url> [--set] | restore}
+set -euo pipefail
+DIR="$HOME/Pictures/Wallpapers"
+CACHE="$HOME/.cache/wall"
+THUMBS="$CACHE/thumbs"
+THEME="$HOME/.config/rofi/wall-carousel.rasi"
+CUR="$CACHE/current"
+MINW=1920
+QUIET=0
+TRANS=(--transition-type fade --transition-duration 1 --transition-fps 60)
+MPV_OPTS="no-audio loop-file=inf hwdec=auto panscan=1.0"
+mkdir -p "$DIR" "$THUMBS"
+
+notify() { [ "$QUIET" = 1 ] && return 0; command -v notify-send >/dev/null && notify-send -t 2000 "wall" "$1"; return 0; }
+is_video() { case "${1,,}" in *.mp4|*.webm|*.mkv|*.mov) return 0 ;; *) return 1 ;; esac; }
+outputs() { hyprctl monitors | awk '/^Monitor /{print $2}'; }
+
+stop_video() { pkill -x mpvpaper 2>/dev/null || true; }
+stop_awww()  { awww kill >/dev/null 2>&1 || pkill -x awww-daemon 2>/dev/null || true; }
+ensure_daemon() {
+  awww query >/dev/null 2>&1 && return 0
+  setsid -f awww-daemon >/dev/null 2>&1
+  for _ in $(seq 30); do awww query >/dev/null 2>&1 && return 0; sleep 0.1; done
+  echo "awww-daemon did not start" >&2; exit 1
+}
+
+list() {
+  find "$DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \
+    -o -iname '*.gif' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.mov' \) | sort
+}
+
+width() { file -b "$1" | grep -oE '[0-9]+ ?x ?[0-9]+' | tail -1 | grep -oE '^[0-9]+'; }
+
+apply_image() {
+  stop_video
+  ensure_daemon
+  awww img "$1" "${TRANS[@]}"
+}
+
+apply_video() {
+  command -v mpvpaper >/dev/null || { echo "mpvpaper is not installed" >&2; exit 1; }
+  stop_video
+  stop_awww
+  local o
+  for o in $(outputs); do
+    setsid -f mpvpaper -p -o "$MPV_OPTS" "$o" "$1" >/dev/null 2>&1
+  done
+  sleep 1
+  if ! pgrep -x mpvpaper >/dev/null; then   # older mpvpaper without -p (auto-pause)
+    for o in $(outputs); do setsid -f mpvpaper -o "$MPV_OPTS" "$o" "$1" >/dev/null 2>&1; done
+    sleep 1
+  fi
+  pgrep -x mpvpaper >/dev/null || { echo "mpvpaper failed to start - run: mpvpaper -o \"$MPV_OPTS\" DP-3 \"$1\"" >&2; exit 1; }
+}
+
+apply() {
+  local img w
+  img=$(realpath "$1")
+  [ -f "$img" ] || { echo "no such file: $1" >&2; exit 1; }
+  if is_video "$img"; then
+    apply_video "$img"
+    notify "$(basename "$img") (live)"
+  else
+    apply_image "$img"
+    w=$(width "$img" || true)
+    if [ -n "${w:-}" ] && [ "$w" -lt "$MINW" ]; then
+      notify "$(basename "$img") is only ${w}px wide - it will look soft"
+    else
+      notify "$(basename "$img")"
+    fi
+  fi
+  printf '%s\n' "$img" > "$CUR"
+}
+
+thumb() {
+  local t="$THUMBS/$(basename "$1").png"
+  if [ ! -f "$t" ]; then
+    if is_video "$1"; then
+      ffmpeg -v error -y -ss 1 -i "$1" -frames:v 1 \
+        -vf "scale=400:225:force_original_aspect_ratio=increase,crop=400:225" "$t" 2>/dev/null || true
+    elif command -v magick >/dev/null; then
+      magick "$1[0]" -thumbnail 400x225^ -gravity center -extent 400x225 "$t" 2>/dev/null || true
+    fi
+  fi
+  if [ -f "$t" ]; then echo "$t"; else echo "$1"; fi
+}
+
+kb() { rofi -dump-config 2>/dev/null | sed -nE "s/.*$1: *\"([^\"]*)\".*/\1/p" | head -1; }
+
+shuffle() {
+  local cur="" imgs=()
+  [ -f "$CUR" ] && cur=$(<"$CUR")
+  mapfile -t imgs < <(list | grep -vxF -- "$cur" || true)
+  [ ${#imgs[@]} -gt 0 ] || mapfile -t imgs < <(list)
+  [ ${#imgs[@]} -gt 0 ] || { echo "No wallpapers in $DIR" >&2; exit 1; }
+  apply "${imgs[RANDOM % ${#imgs[@]}]}"
+}
+
+pick() {
+  local sel
+  sel=$(list | xargs -r -d '\n' -n1 basename | rofi -dmenu -i -p wallpaper) || exit 0
+  if [ -n "$sel" ]; then apply "$DIR/$sel"; fi
+}
+
+carousel() {
+  local sel next prev
+  next=$(kb kb-element-next); prev=$(kb kb-element-prev)
+  sel=$(list | while IFS= read -r f; do
+          printf '%s\0icon\x1f%s\n' "$(basename "$f")" "$(thumb "$f")"
+        done | rofi -dmenu -show-icons -theme "$THEME" -p wall -kb-accept-entry space \
+                 -kb-element-next "${next:+$next,}d" \
+                 -kb-element-prev "${prev:+$prev,}a") || exit 0
+  if [ -n "$sel" ]; then apply "$DIR/$sel"; fi
+}
+
+add() {
+  local src="${1:?usage: wall add <file-or-url> [--set]}" dest
+  if [[ "$src" =~ ^https?:// ]]; then
+    dest="$DIR/$(basename "${src%%\?*}")"
+    curl -fL --retry 2 -o "$dest" "$src"
+  else
+    dest="$DIR/$(basename "$src")"
+    cp -n "$src" "$dest"
+  fi
+  echo "added $dest"
+  if [ "${2:-}" = "--set" ]; then apply "$dest"; fi
+}
+
+restore() {   # used at login
+  QUIET=1
+  if [ -f "$CUR" ] && [ -f "$(<"$CUR")" ]; then apply "$(<"$CUR")"; else ensure_daemon; fi
+}
+
+case "${1:-}" in
+  shuffle)  shuffle ;;
+  pick)     pick ;;
+  carousel) carousel ;;
+  set)      apply "${2:?usage: wall set <file>}" ;;
+  add)      add "${2:-}" "${3:-}" ;;
+  restore)  restore ;;
+  *) echo "usage: wall {shuffle | pick | carousel | set <file> | add <file-or-url> [--set] | restore}" >&2; exit 1 ;;
+esac

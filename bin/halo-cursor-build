@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+# halo-cursor-build [SCALE]: shiny dot cursor + spinner -> HaloCircle (white) and HaloCircleDark (black)
+import struct, math, os, sys
+SCALE = float(sys.argv[1]) if len(sys.argv) > 1 else 0.4
+SIZES, SS, FR = [24, 32, 48], 4, 24
+LINKS = {"default": ("left_ptr arrow top_left_arrow pointer hand1 hand2 pointing_hand text xterm ibeam vertical-text "
+  "crosshair cross tcross move fleur grab grabbing openhand closedhand all-scroll col-resize row-resize ew-resize "
+  "ns-resize nesw-resize nwse-resize n-resize s-resize e-resize w-resize ne-resize nw-resize se-resize sw-resize "
+  "sb_h_double_arrow sb_v_double_arrow size_hor size_ver size_bdiag size_fdiag top_side bottom_side left_side "
+  "right_side top_left_corner top_right_corner bottom_left_corner bottom_right_corner context-menu help "
+  "question_arrow copy alias no-drop not-allowed dnd-move dnd-copy dnd-link cell plus zoom-in zoom-out"),
+  "wait": "watch progress left_ptr_watch half-busy"}
+def shade(dx, dy, r, dark):
+    u = (dx + dy) / (2.83 * r) + 0.5
+    spec = math.exp(-((dx + .35 * r) ** 2 + (dy + .35 * r) ** 2) / (.09 * r * r))
+    base = (0.22 - 0.18 * u) if dark else (0.94 - 0.24 * u)
+    return min(1.0, base + (0.75 if dark else 0.5) * spec)
+def render(n, f):
+    px = []
+    for y in range(n):
+        for x in range(n):
+            A = C = 0.0
+            for sy in range(SS):
+                for sx in range(SS):
+                    a, v = f(x + (sx + .5) / SS - n / 2, y + (sy + .5) / SS - n / 2); A += a; C += a * v
+            a8, c8 = round(A / SS / SS * 255), round(C / SS / SS * 255)
+            px.append((a8 << 24) | (c8 << 16) | (c8 << 8) | c8)
+    return px
+def dot(n, dark):
+    r = n * SCALE / 2
+    return lambda dx, dy: (1.0, shade(dx, dy, r, dark)) if dx * dx + dy * dy <= r * r else (0.0, 0.0)
+def spinner(n, k, dark):
+    r = n * SCALE / 2; ri = .55 * r; seg = 2 * math.pi / 8; off = k / FR * 2 * math.pi
+    def f(dx, dy):
+        d = math.hypot(dx, dy)
+        if d <= ri: return (1.0, shade(dx, dy, ri, dark))
+        if .78 * r <= d <= r and ((math.atan2(dy, dx) - off) % seg) < seg * .6: return (.9, .08 if dark else 1.0)
+        return (0.0, 0.0)
+    return f
+def write(path, imgs):
+    pos = 16 + 12 * len(imgs); toc = b""; body = b""
+    for n, px, delay in imgs:
+        toc += struct.pack("<III", 0xfffd0002, n, pos + len(body))
+        body += struct.pack("<9I", 36, 0xfffd0002, n, 1, n, n, n // 2, n // 2, delay) + struct.pack("<%dI" % len(px), *px)
+    open(path, "wb").write(b"Xcur" + struct.pack("<III", 16, 0x10000, len(imgs)) + toc + body)
+for name, dark in (("HaloCircle", False), ("HaloCircleDark", True)):
+    out = os.path.expanduser(f"~/.local/share/icons/{name}/cursors"); os.makedirs(out, exist_ok=True)
+    write(f"{out}/default", [(n, render(n, dot(n, dark)), 0) for n in SIZES])
+    write(f"{out}/wait", [(n, render(n, spinner(n, k, dark)), 40) for n in SIZES for k in range(FR)])
+    for tgt, names in LINKS.items():
+        for nm in names.split():
+            p = f"{out}/{nm}"
+            if os.path.lexists(p): os.remove(p)
+            os.symlink(tgt, p)
+    open(f"{os.path.dirname(out)}/index.theme", "w").write(f"[Icon Theme]\nName={name}\nComment=Shiny dot cursor\n")
+    print(f"built {name} at SCALE {SCALE}")

@@ -1,0 +1,25 @@
+/* clock panel: same glass as the other dropdowns, centred under the clock */
+configuration { show-icons: true; icon-theme: "Papirus-Dark"; }
+* {
+  panel: #14141499;
+  line:  #ffffff26;
+  hl:    #ffffff1f;
+  fg:    #f2f2f2;
+  background-color: transparent;
+  text-color: @fg;
+  font: "Inter, JetBrainsMono Nerd Font 11";
+}
+window   { location: north; anchor: north; y-offset: 50px; width: 660px;
+           border: 1px; border-color: @line; border-radius: 18px; background-color: @panel; }
+mainbox  { orientation: horizontal; children: [ leftcol, textbox-tasks ]; padding: 14px; spacing: 16px; }
+message  { padding: 2px 6px; }
+textbox  { font: "JetBrainsMono Nerd Font 10"; markup: true; }
+listview { lines: 1; fixed-height: false; scrollbar: false; }
+element  { padding: 8px 12px; border-radius: 12px; spacing: 12px; cursor: pointer; }
+element normal.normal, element alternate.normal { background-color: transparent; }
+element selected.normal { background-color: @hl; }
+element-icon { size: 20px; vertical-align: 0.5; }
+element-text { vertical-align: 0.5; text-color: inherit; }
+leftcol  { orientation: vertical; children: [ message, listview ]; spacing: 8px; expand: false; width: 282px; }
+textbox-tasks { markup: true; font: "JetBrainsMono Nerd Font 10"; expand: true; vertical-align: 0;
+                border: 0 0 0 1px; border-color: @line; padding: 2px 0 0 16px; }

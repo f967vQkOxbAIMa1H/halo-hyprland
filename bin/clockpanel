@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# clockpanel: dropdown under the bar's clock - calendar + quick info. Click the clock again to close.
+pkill -x rofi && exit 0
+THEME="$HOME/.config/rofi/clock.rasi"
+C="$HOME/.cache/clockpanel"; mkdir -p "$C"
+esc() { sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'; }
+
+# weather (cached 15 min so the panel opens instantly)
+W="$C/weather"
+if [ ! -s "$W" ] || [ $(( $(date +%s) - $(stat -c %Y "$W") )) -gt 900 ]; then
+  curl -s --max-time 2 'https://wttr.in/Fayetteville,AR?format=%c%t+%C&u' > "$W.tmp" 2>/dev/null && [ -s "$W.tmp" ] && mv "$W.tmp" "$W"
+fi
+weather=$(head -c 60 "$W" 2>/dev/null | tr -d '\n' | esc)
+
+# month calendar with today highlighted
+d=$(date +%-d)
+cal_txt=$(cal --color=never 2>/dev/null || cal)
+cal_txt=$(printf '%s\n' "$cal_txt" | sed '1d' | sed -E "2,\$ s/(^| )($d)( |\$)/\1<span background='#f2f2f2' foreground='#0a0a0a'>\2<\/span>\3/")
+
+up=$(uptime -p | sed 's/^up //')
+mem=$(free -h | awk '/^Mem/ {print $3 " / " $2}')
+disk=$(df -h / | awk 'NR==2 {print $4 " free"}')
+ip=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i=1;i<=NF;i++) if ($i=="src") {print $(i+1); exit}}')
+
+mesg="<span size='xx-large' weight='bold'>$(date +'%-I:%M %p')</span>
+<span alpha='65%'>$(date +'%A, %B %-d') · week $(date +%V)</span>
+
+<tt>$cal_txt</tt>
+
+<tt><span alpha='65%'>Weather</span>  ${weather:-unavailable}
+<span alpha='65%'>Uptime </span>  $up
+<span alpha='65%'>Memory </span>  $mem
+<span alpha='65%'>Disk   </span>  $disk
+<span alpha='65%'>IP     </span>  ${ip:-offline}</tt>"
+
+TS=$(python3 ~/.local/bin/halo-sched-rofi 2>/dev/null)
+choice=$(printf '%s\0icon\x1f%s\n' "Open Google Calendar" x-office-calendar |
+  rofi -dmenu -p "" -theme "$THEME" -theme-str "$TS" -mesg "$mesg" -no-custom \
+       -kb-element-prev w -kb-element-next s -kb-accept-entry space) || exit 0
+[ "$choice" = "Open Google Calendar" ] && setsid -f xdg-open "https://calendar.google.com" >/dev/null 2>&1
+exit 0

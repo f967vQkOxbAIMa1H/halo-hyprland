@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# projector-mode: brighter/sharper/125% on the focused monitor (SUPER+F9); green/red dot for 5 s
+D="$HOME/.config/hypr"; P="$D/projector.lua"; S="$D/shaders"
+read -r ID NAME MODE POS < <(hyprctl monitors -j | python3 -c 'import json,sys; m=[x for x in json.load(sys.stdin) if x["focused"]][0]; print(m["id"], m["name"], "%dx%d@%d" % (m["width"], m["height"], round(m["refreshRate"])), "%dx%d" % (m["x"], m["y"]))')
+dot() { pkill -f 'quickshell/projdot'; sleep 0.4; PROJ_STATE="$1" PROJ_MON="$NAME" setsid -f quickshell -p "$HOME/.config/quickshell/projdot" >/dev/null 2>&1; }
+if [ -s "$P" ]; then : > "$P"; hyprctl reload >/dev/null; dot off; exit 0; fi
+sed "s/__ID__/$ID/" "$S/projector.frag.in" > "$S/projector.frag"
+printf '%s\n' "-- written by projector-mode; SUPER+F9 again turns it off" \
+  "hl.config({ decoration = { screen_shader = \"$S/projector.frag\" } })" \
+  "hl.monitor({ output = \"$NAME\", mode = \"$MODE\", position = \"$POS\", scale = 1.25 })" > "$P"
+hyprctl reload >/dev/null; dot on

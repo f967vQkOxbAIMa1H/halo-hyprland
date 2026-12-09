@@ -1,0 +1,16 @@
+import json, os, html
+v = json.load(open(os.path.expanduser("~/.cache/halo-sched/view.json")))
+def e(s): return html.escape(str(s), quote=False).replace("\\", "\\\\").replace('"', '\\"')
+G = "<span foreground='#9a9a9a' size='small'>"
+n = v.get("next", {})
+L = [G + "NEXT TASK</span>", "<b><span foreground='#4ade80'>" + e(n.get("text", "")) + "</span></b>"]
+if n.get("when"): L.append("<span foreground='#4ade80' size='small'>" + e(n["when"]) + "</span>")
+L += ["", G + "TASKS</span>"]
+for t in [t for t in v.get("tasks", []) if t["done"] == False][:8]:
+    L.append("- " + e(t["text"]) + ("  " + G + e(t["label"]) + "</span>" if t.get("label") else ""))
+L += ["", G + "UPCOMING</span>"]
+for ev in v.get("events", [])[:8]:
+    ti = e(ev["title"])
+    if ev.get("assign"): ti = "<b>" + ti + "</b>"
+    L.append(G + e(ev["when"]) + "</span>  " + ti)
+print('textbox-tasks { content: "' + "\\n".join(L) + '"; }')

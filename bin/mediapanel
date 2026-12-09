@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Toggle the media panel (click the song name on waybar)
+pkill -f 'quickshell -c mediapanel' && exit 0
+exec quickshell -c mediapanel

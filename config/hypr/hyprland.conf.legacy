@@ -1,0 +1,12 @@
+
+
+# --- monitors ---
+monitor = , preferred, auto, 1
+
+# --- screenshots ---
+bind = , Print, exec, /home/liam/.local/bin/screenclip region
+bind = SHIFT, Print, exec, /home/liam/.local/bin/screenclip screen
+bind = ALT, Print, exec, /home/liam/.local/bin/screenclip window
+bind = CTRL, Print, exec, /home/liam/.local/bin/screenclip region --save
+monitor = desc:Sceptre Tech Inc Sceptre C32 0x00000001, 1920x1080@60, 0x0, 1
+monitor = desc:HKC OVERSEAS LIMITED E2712K 0000000000001, 1920x1080@60, 1920x0, 1

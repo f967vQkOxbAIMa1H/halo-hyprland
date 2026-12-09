@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# keyhelp: plain-English list of every Hyprland keybind, read live from hyprland.lua
+L="$HOME/.config/hypr/hyprland.lua"
+MOD=$(sed -nE 's/^\s*local\s+mainMod\s*=\s*"([^"]+)".*/\1/p' "$L" | head -1); MOD=${MOD:-SUPER}
+
+name() {  # $1 = raw action, $2 = trailing comment
+  local a="$1"
+  case "$a" in
+    *keyhelp*)                          echo "Show this keybind list" ;;
+    *"exec_cmd(terminal)"*|*kitty*)     echo "Open terminal" ;;
+    *fileManager*|*dolphin*|*nautilus*|*thunar*) echo "Open file manager" ;;
+    *launcher.rasi*|*drun*|*"exec_cmd(menu)"*)   echo "App launcher" ;;
+    *hyprshutdown*|*"exit()"*|*dispatch\ exit*)   echo "Log out of Hyprland" ;;
+    *"wall shuffle"*)                   echo "Shuffle wallpaper" ;;
+    *"wall carousel"*)                  echo "Wallpaper picker" ;;
+    *"wall pick"*)                      echo "Wallpaper list" ;;
+    *screenclip*)                       echo "Screenshot${2:+ ($2)}" ;;
+    *window.close*|*killactive*|*kill*) echo "Close window" ;;
+    *window.float*|*togglefloating*)    echo "Float / unfloat window" ;;
+    *window.pseudo*|*pseudo*)           echo "Pseudo-tile window (keep its size)" ;;
+    *togglesplit*|*split*)              echo "Swap split direction" ;;
+    *fullscreen*)                       echo "Fullscreen window" ;;
+    *'direction = "left"'*)  [[ "$a" == *move* ]] && echo "Move window left"  || echo "Focus window left" ;;
+    *'direction = "right"'*) [[ "$a" == *move* ]] && echo "Move window right" || echo "Focus window right" ;;
+    *'direction = "up"'*)    [[ "$a" == *move* ]] && echo "Move window up"    || echo "Focus window up" ;;
+    *'direction = "down"'*)  [[ "$a" == *move* ]] && echo "Move window down"  || echo "Focus window down" ;;
+    *toggle_special*|*togglespecial*)   echo "Show / hide scratchpad" ;;
+    *special:*)                         echo "Send window to scratchpad" ;;
+    *'"e+1"'*)                          echo "Next workspace" ;;
+    *'"e-1"'*)                          echo "Previous workspace" ;;
+    *window.move*workspace*|*movetoworkspace*) echo "Move window to workspace" ;;
+    *workspace*)                        echo "Go to workspace" ;;
+    *window.drag*|*movewindow*)         echo "Move window (drag)" ;;
+    *window.resize*|*resizewindow*)     echo "Resize window (drag)" ;;
+    *wpctl*|*pactl*|*pamixer*)
+      case "$a" in *toggle*|*mute*) echo "Mute / unmute" ;; *-*%*|*%-*) echo "Volume down" ;; *) echo "Volume up" ;; esac ;;
+    *brightnessctl*)
+      case "$a" in *-*%*|*%-*) echo "Brightness down" ;; *) echo "Brightness up" ;; esac ;;
+    *playerctl*)
+      case "$a" in *next*) echo "Next track" ;; *previous*) echo "Previous track" ;; *) echo "Play / pause" ;; esac ;;
+    *) if [ -n "$2" ]; then echo "$2"; else sed -E 's/^run: //' <<<"$a"; fi ;;
+  esac
+}
+
+pretty_key() {
+  sed -E 's/\+ left$/+ Left arrow/; s/\+ right$/+ Right arrow/; s/\+ up$/+ Up arrow/; s/\+ down$/+ Down arrow/; s/mouse:272/left-click drag/; s/mouse:273/right-click drag/; s/mouse_down/scroll down/; s/mouse_up/scroll up/' <<<"$1"
+}
+
+grep -E '^\s*hl\.bind\(' "$L" | while IFS= read -r line; do
+  desc=""; [[ "$line" == *" -- "* ]] && desc=$(sed -E 's/.* -- \s*//' <<<"$line")
+  l=$(sed -E 's/\s*--.*$//' <<<"$line")
+  l=$(sed -E "s/mainMod \.\. \"/\"$MOD/g; s/\"\s*\.\.\s*(i|tostring\(i\)|ws|n|key)\b/1-0\"/g; s/\"\s*\.\.\s*\"//g" <<<"$l")
+  key=$(sed -E 's/^[^"]*"([^"]*)".*/\1/' <<<"$l")
+  act=$(sed -E 's/^[^"]*"[^"]*"\s*,\s*//; s/\)\s*$//' <<<"$l")
+  act=$(sed -E 's/hl\.dsp\.exec_cmd\("([^"]*)"\)/run: \1/; s#/home/[^/ ]+/\.local/bin/##g; s/hl\.dsp\.//g' <<<"$act")
+  printf '%-34s %s\n' "$(name "$act" "$desc")" "$(pretty_key "$key")"
+done | rofi -dmenu -i -p "keybinds" -no-custom -theme "$HOME/.config/rofi/launcher.rasi" \
+         -theme-str 'window {width: 52%;} listview {lines: 16;} element-text {font: "JetBrainsMono Nerd Font 11";}' >/dev/null

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Toggle the wallflow picker; build any missing thumbnails first so nothing shows "Caching"
+pkill -f 'quickshell -c wallflow' && exit 0
+bash ~/.config/quickshell/hyprquickpaper/cache.sh ~/.config/quickshell/hyprquickpaper >/dev/null 2>&1
+exec quickshell -c wallflow

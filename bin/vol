@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# vol: volume keys with on-screen level, and a dropdown menu (vol up|down|mute|menu)
+S=@DEFAULT_AUDIO_SINK@
+THEME="$HOME/.config/rofi/dropdown.rasi"
+
+level() { wpctl get-volume "$S" | awk '{printf "%d", $2*100}'; }
+osd() {
+  local v m=""
+  v=$(level); wpctl get-volume "$S" | grep -q MUTED && m=" (muted)"
+  notify-send -t 1200 -a vol -h string:x-canonical-private-synchronous:vol -h int:value:"$v" "Volume ${v}%${m}" 2>/dev/null || true
+}
+row() { printf '%s\0icon\x1f%s\n' "$1" "$2"; }
+step() {  # 1% taps, faster when held
+  local f="$HOME/.cache/vol-accel" now last=0 streak=0
+  now=$(date +%s%3N)
+  [ -f "$f" ] && read -r last streak < "$f"
+  if [ $((now - last)) -lt 250 ]; then streak=$((streak + 1)); else streak=0; fi
+  echo "$now $streak" > "$f"
+  if [ "$streak" -lt 4 ]; then echo 1; elif [ "$streak" -lt 10 ]; then echo 2; elif [ "$streak" -lt 20 ]; then echo 4; else echo 5; fi
+}
+
+sinks() {  # prints: id<TAB>name<TAB>* (default) — audio sinks only
+  wpctl status | awk '
+    /Audio/ {audio=1} /Video/ {audio=0}
+    audio && /Sinks:/ {s=1; next}
+    s && /(Sources|Filters|Streams):/ {s=0}
+    s && /[0-9]+\./ {
+      d = ($0 ~ /\*/) ? "*" : ""
+      line=$0; sub(/^[^0-9]*/, "", line)
+      id=line; sub(/\..*/, "", id)
+      name=line; sub(/^[0-9]+\.[ \t]*/, "", name); sub(/[ \t]*\[vol:.*$/, "", name)
+      print id "\t" name "\t" d
+    }'
+}
+
+menu() {
+  while :; do
+    local v muted="Mute" choice
+    v=$(level); wpctl get-volume "$S" | grep -q MUTED && muted="Unmute"
+    choice=$( {
+      row "Volume up        (now ${v}%)" audio-volume-high
+      row "Volume down" audio-volume-low
+      row "$muted" audio-volume-muted
+      row "Set 25%" audio-volume-low
+      row "Set 50%" audio-volume-medium
+      row "Set 100%" audio-volume-high
+      while IFS=$'\t' read -r id name d; do
+        row "Output: ${name}${d:+   ✓}" audio-speakers
+      done < <(sinks)
+      row "Open sound mixer" multimedia-volume-control
+    } | rofi -dmenu -i -p volume -theme "$THEME" -kb-element-prev w -kb-element-next s -kb-accept-entry space -format s -no-custom ) || exit 0
+    case "$choice" in
+      "Volume up"*)   wpctl set-volume -l 1 "$S" 5%+ ;;
+      "Volume down")  wpctl set-volume "$S" 5%- ;;
+      Mute|Unmute)    wpctl set-mute "$S" toggle ;;
+      "Set "*)        wpctl set-mute "$S" 0; wpctl set-volume "$S" "$(tr -dc 0-9 <<<"$choice")%" ;;
+      "Output: "*)
+        sel="${choice#Output: }"; sel="${sel%   ✓}"
+        id=$(sinks | awk -F'\t' -v n="$sel" '$2==n {print $1; exit}')
+        [ -n "$id" ] && wpctl set-default "$id"; osd; exit 0 ;;
+      "Open sound mixer") setsid -f pavucontrol >/dev/null 2>&1; exit 0 ;;
+    esac
+    osd
+  done
+}
+
+case "${1:-menu}" in
+  up)   wpctl set-volume -l 1 "$S" "$(step)%+"; osd ;;
+  down) wpctl set-volume "$S" "$(step)%-"; osd ;;
+  mute) wpctl set-mute "$S" toggle; osd ;;
+  menu) menu ;;
+esac

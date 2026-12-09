@@ -1,0 +1,7 @@
+*.bak*
+*.bak
+ics_url
+tasks.json
+venv/
+__pycache__/
+state.json

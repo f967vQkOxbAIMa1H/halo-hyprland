@@ -1,0 +1,21 @@
+
+background-color=#14141499
+text-color=#ffffff
+border-color=#ffffff33
+border-size=1
+border-radius=12
+padding=10,14
+font=Inter 10
+
+[app-name=vol]
+width=220
+padding=2,12
+margin=12
+border-size=1
+border-radius=11
+border-color=#ffffff26
+background-color=#141414cc
+text-color=#f2f2f2
+progress-color=over #ffffff40
+font=Inter,JetBrainsMono Nerd Font 9
+default-timeout=1200

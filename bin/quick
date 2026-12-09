@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# quick: dropdown of favourite apps
+THEME="$HOME/.config/rofi/dropdown.rasi"
+first() { for c in "$@"; do command -v "${c%% *}" >/dev/null 2>&1 && { echo "$c"; return; }; done; }
+FILES=$(first nautilus dolphin thunar nemo pcmanfm)
+TERM_CMD=$(first kitty foot alacritty wezterm)
+YT_CMD=$(b=$(first brave brave-browser); [ -n "$b" ] && echo "$b https://www.youtube.com")
+
+declare -a NAMES=(Brave YouTube Terminal Spotify Obsidian Steam "File manager" "Rustup (update Rust)")
+declare -a ICONS=(brave-browser youtube utilities-terminal spotify obsidian steam system-file-manager applications-development)
+declare -a CMDS=("$(first brave brave-browser)" "$YT_CMD" "$TERM_CMD" "$(first spotify spotify-launcher)" "$(first obsidian)" "$(first steam)" "$FILES"
+                 "$TERM_CMD -e bash -c 'rustup update; echo; read -rp \"Done - press Enter to close\"'")
+
+choice=$(for i in $(seq 0 $(( ${#NAMES[@]} - 1 ))); do printf '%s\0icon\x1f%s\n' "${NAMES[$i]}" "${ICONS[$i]}"; done |
+         rofi -dmenu -i -p apps -theme "$THEME" -kb-element-prev w -kb-element-next s -kb-accept-entry space -format i -no-custom) || exit 0
+cmd="${CMDS[$choice]}"
+if [[ -z "$cmd" || "$cmd" == " -e"* ]]; then
+  notify-send "Quick launch" "${NAMES[$choice]} is not installed"; exit 1
+fi
+setsid -f bash -c "$cmd" >/dev/null 2>&1

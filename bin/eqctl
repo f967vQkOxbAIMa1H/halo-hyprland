@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# eqctl: control the Halo EQ (PipeWire filter-chain effect_input.halo_eq)
+EQ=effect_input.halo_eq
+D="$HOME/.config/halo-eq"; ST="$D/state"; PREV="$D/prev-sink"
+mkdir -p "$D"
+[ -f "$ST" ] || echo "off 0 0 0 0 0 0 Flat" > "$ST"
+read -r ON G1 G2 G3 G4 G5 G6 PRESET < "$ST"
+G=("$G1" "$G2" "$G3" "$G4" "$G5" "$G6")
+nid() { pw-dump | python3 -c 'import json,sys; print(next(o["id"] for o in json.load(sys.stdin) if o.get("info",{}).get("props",{}).get("node.name")=="effect_input.halo_eq"))'; }
+save() { echo "$ON ${G[*]} $PRESET" > "$ST"; }
+push() { local id p=""; id=$(nid) || return 1
+  for i in 1 2 3 4 5 6; do p="$p \"eq_band_$i:Gain\" ${G[$((i-1))]}"; done
+  pw-cli s "$id" Props "{ params = [ $p ] }" >/dev/null; }
+route() { pactl set-default-sink "$1"
+  pactl list short sink-inputs | cut -f1 | while read -r s; do pactl move-sink-input "$s" "$1"; done; }
+turn_on() { cur=$(pactl get-default-sink); [ "$cur" = "$EQ" ] || echo "$cur" > "$PREV"
+  ON=on; save; push; route "$EQ"; }
+theme() { c="$HOME/.cache/wall/current"; f=""
+  for q in $(grep -ao '/[^ "]*' "$c" 2>/dev/null); do [ -f "$q" ] && { f=$q; break; }; done
+  [ -n "$f" ] || f="$c"
+  v=$(ffmpeg -v error -i "$f" -frames:v 1 -vf scale=1:1,format=gray -f rawvideo - 2>/dev/null | od -An -tu1 | tr -d ' ')
+  [ "${v:-0}" -gt 140 ] && echo light || echo dark; }
+case "$1" in
+  state)  cat "$ST" ;;
+  preset) PRESET=$2; G=("$3" "$4" "$5" "$6" "$7" "$8"); turn_on ;;
+  on)     turn_on ;;
+  off)    ON=off; save; route "$(cat "$PREV" 2>/dev/null || echo alsa_output.pci-0000_01_00.1.hdmi-stereo-extra1)" ;;
+  apply)  push; [ "$ON" = on ] && route "$EQ" ;;
+  theme)  theme ;;
+  *)      echo "usage: eqctl state | preset NAME g1..g6 | on | off | apply" ;;
+esac

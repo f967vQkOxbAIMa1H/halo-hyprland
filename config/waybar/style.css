@@ -1,0 +1,39 @@
+/* waybar: black & white, translucent, minimal */
+* {
+  font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
+  font-size: 13px;
+  min-height: 0;
+  border: none;
+  box-shadow: none;
+  text-shadow: none;
+}
+window#waybar { background: transparent; color: #f2f2f2; }
+tooltip { background: rgba(10,10,10,0.85); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; }
+tooltip label { color: #f2f2f2; }
+
+.modules-left, .modules-center, .modules-right {
+  background: rgba(10,10,10,0.45);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 16px;
+  padding: 2px 6px;
+  margin: 6px 10px 0 10px;
+}
+
+.module, label { color: #f2f2f2; background: transparent; padding: 0 8px; }
+
+#workspaces button {
+  background: transparent;
+  color: rgba(255,255,255,0.45);
+  padding: 2px 9px;
+  margin: 3px 1px;
+  border-radius: 10px;
+  transition: all 0.2s ease;
+}
+#workspaces button:hover  { background: rgba(255,255,255,0.10); color: #ffffff; }
+#workspaces button.active { background: #f2f2f2; color: #0a0a0a; }
+#workspaces button.active label { color: #0a0a0a; }
+#workspaces button.urgent { background: rgba(255,255,255,0.30); color: #ffffff; }
+
+.module:hover { background: rgba(255,255,255,0.08); border-radius: 10px; }
+#clock { font-weight: 600; }
+#network.disconnected, #pulseaudio.muted, #bluetooth.disabled { color: rgba(255,255,255,0.40); }

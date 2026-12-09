@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "$HOME/.local/share/halo-sched/venv/bin/python" "$HOME/.local/share/halo-sched/halo_sched.py" "$@"

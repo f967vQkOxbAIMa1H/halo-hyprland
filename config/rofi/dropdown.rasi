@@ -1,0 +1,21 @@
+/* dropdown: launcher look, anchored under the bar's right side */
+configuration { show-icons: true; icon-theme: "Papirus-Dark"; }
+* {
+  panel: #14141480;
+  line:  #ffffff26;
+  hl:    #ffffff1f;
+  fg:    #f2f2f2;
+  dim:   #ffffff80;
+  background-color: transparent;
+  text-color: @fg;
+  font: "Inter 12";
+}
+window   { location: north east; anchor: north east; x-offset: -14px; y-offset: 50px; width: 300px;
+           border: 1px; border-color: @line; border-radius: 18px; background-color: @panel; }
+mainbox  { children: [ listview ]; padding: 10px; }
+listview { lines: 8; fixed-height: false; spacing: 2px; scrollbar: false; }
+element  { padding: 8px 12px; border-radius: 12px; spacing: 12px; cursor: pointer; }
+element normal.normal, element alternate.normal { background-color: transparent; }
+element selected.normal { background-color: @hl; }
+element-icon { size: 22px; vertical-align: 0.5; cursor: inherit; }
+element-text { vertical-align: 0.5; text-color: inherit; cursor: inherit; }
