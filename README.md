@@ -2,6 +2,14 @@
 
 My daily-driver desktop: a black-and-white, translucent, minimal Hyprland setup with custom panels and scripts built on Quickshell, Waybar and Rofi.
 
+<p align="center"><img src="screenshots/desktop.png" width="100%"></p>
+
+<table>
+<tr><td align="center"><a href="screenshots/tasksheet.png"><img src="screenshots/thumbs/tasksheet.png" width="280"></a><br>Tasksheet</td><td align="center"><a href="screenshots/quick.png"><img src="screenshots/thumbs/quick.png" width="280"></a><br>Quick Commands</td><td align="center"><a href="screenshots/wallpaper.png"><img src="screenshots/thumbs/wallpaper.png" width="280"></a><br>Wallpaper picker</td></tr>
+<tr><td align="center"><a href="screenshots/clock.png"><img src="screenshots/thumbs/clock.png" width="280"></a><br>Clock panel</td><td align="center"><a href="screenshots/media.png"><img src="screenshots/thumbs/media.png" width="280"></a><br>Media + EQ</td></tr>
+</table>
+
+
 > Hyprland 0.57 with a **Lua config** (`hypr/hyprland.lua`). Monitor names and audio devices are for my hardware — change them for yours.
 
 ## Features
