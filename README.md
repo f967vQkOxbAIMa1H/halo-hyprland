@@ -1,6 +1,6 @@
 # halo — Hyprland on Arch
 
-My daily-driver desktop: a black-and-white, translucent, minimal Hyprland setup with custom panels and scripts built on Quickshell, Waybar and Rofi.
+Minimal aesthetic daily-driver desktop: black-and-white, translucent, snap-tile Hyprland setup with custom panels and scripts built on Quickshell, Waybar and Rofi.
 
 <p align="center"><img src="assets/demo.gif" alt="halo demo" width="900"></p>
 <p align="center"><a href="assets/demo.mp4">Full demo video (MP4)</a></p>
@@ -19,12 +19,12 @@ My daily-driver desktop: a black-and-white, translucent, minimal Hyprland setup 
 
 - **Clean glass look** — frosted Waybar pills, Rofi menus and notifications, silver animated window borders, translucent kitty and a pill-style Starship prompt.
 - **Live wallpapers** — `wall` handles images (fade transitions) and looping videos (auto-pause when covered), one per monitor, with a cover-flow picker.
-- **Tasksheet panel** — tasks plus Google Calendar events in one floating panel, synced every 5 minutes.
-- **Quick Commands panel** — one-click shortcuts for everyday system tasks (update, restart audio, reload bar, Bluetooth reconnect, backups).
-- **Media + EQ** — a media HUD for whatever is playing and a 6-band PipeWire equalizer with presets.
+- **Tasksheet panel** — tasks and integrated Google Calendar events in keybind activated floating panel, auto-synced every 5 minutes.
+- **Quick Commands panel** — one-click command shortcuts for everyday system tasks (update, restart audio, reload bar, Bluetooth reconnect, backups).
+- **Media + EQ** — a media HUD for currently playing audio and 6-band PipeWire equalizer with presets.
 - **Smart window sizing** — step a window through preset sizes, drag to an edge or corner to snap, send windows to another workspace without following them.
-- **Clock panel** — month calendar, weather, system stats and upcoming tasks from the bar clock.
-- **Better volume keys** — fine 1% steps that speed up when held, with a small on-screen indicator and an output switcher.
+- **Clock panel** — month calendar, weather, system stats and upcoming tasks from the central bar clock.
+- **Better volume keys** — fine 1% steps with gradual speed multipliers when held, with a small on-screen indicator and an output switcher.
 - **Custom cursor** — a glossy dot cursor with a light trail.
 - **Projector mode** — a per-monitor colour/sharpness shader toggled with one key.
 - **Built-in help** — a keybind cheat sheet generated live from the config, plus `learn`, a terminal trainer that teaches Linux commands through daily missions.
