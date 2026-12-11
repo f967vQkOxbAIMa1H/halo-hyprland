@@ -16,16 +16,46 @@
 -- require("myColors")
 
 ------------------
----- MONITORS ----
+----   HOST   ----
 ------------------
 
--- See https://wiki.hypr.land/Configuring/Basics/Monitors/
-hl.monitor({
-    output   = "",
-    mode     = "preferred",
-    position = "auto",
-    scale    = "auto",
-})
+-- Per-machine settings (monitors and feature flags) live in hosts/<hostname>.lua.
+-- If there is no file for this machine, hosts/default.lua is used.
+-- See https://wiki.hypr.land/configuring/core/monitors/
+local home   = os.getenv("HOME") or ""
+local cfgdir = (os.getenv("XDG_CONFIG_HOME") or (home .. "/.config")) .. "/hypr"
+
+local function slurp(path)
+    local f = io.open(path, "r")
+    if not f then return nil end
+    local s = f:read("*a")
+    f:close()
+    return s
+end
+
+local hostname = (slurp("/proc/sys/kernel/hostname") or slurp("/etc/hostname") or "")
+hostname = hostname:gsub("%s+", ""):match("^[^.]*"):lower()
+
+local hostfile = cfgdir .. "/hosts/" .. hostname .. ".lua"
+if hostname == "" or not slurp(hostfile) then
+    hostfile = cfgdir .. "/hosts/default.lua"
+end
+
+-- feature flags: every "name = true" line of the host file (same rule as bin/halo-feature)
+local flags = {}
+for line in (slurp(hostfile) or ""):gmatch("[^\r\n]+") do
+    local k, v = line:match("^%s*([%a_][%w_]*)%s*=%s*(%a+)")
+    if v == "true" then flags[k] = true end
+end
+
+local function load_file(path)
+    local ok, err = pcall(dofile, path)
+    if not ok then
+        hl.notification.create({ text = "config: " .. tostring(err), timeout = 8000, icon = "warning" })
+    end
+end
+
+load_file(hostfile)
 
 ---------------------
 ---- MY PROGRAMS ----
@@ -63,6 +93,13 @@ hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("XCURSOR_THEME", "HaloCircle")
 hl.env("HYPRCURSOR_THEME", "HaloCircle")
+
+-- NVIDIA on Wayland (flag set in the host file)
+if flags.nvidia then
+    hl.env("LIBVA_DRIVER_NAME", "nvidia")
+    hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+    hl.env("NVD_BACKEND", "direct")
+end
 
 -----------------------
 ----- PERMISSIONS -----
@@ -237,6 +274,20 @@ hl.config({
     },
 })
 
+-- touchpad (laptops)
+if flags.laptop then
+    hl.config({
+        input = {
+            touchpad = {
+                natural_scroll       = false,
+                tap_to_click         = true,
+                disable_while_typing = true,
+                scroll_factor        = 1.0,
+            },
+        },
+    })
+end
+
 hl.gesture({
     fingers = 3,
     direction = "horizontal",
@@ -263,7 +314,7 @@ local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("rofi -show drun -theme /home/liam/.config/rofi/launcher.rasi"))
+hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("rofi -show drun -theme $HOME/.config/rofi/launcher.rasi"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
 
@@ -295,9 +346,9 @@ hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Laptop multimedia keys for volume and LCD brightness
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("/home/liam/.local/bin/vol up"), { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("/home/liam/.local/bin/vol down"),      { locked = true, repeating = true })
-hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("/home/liam/.local/bin/vol mute"),     { locked = true, repeating = true })
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("$HOME/.local/bin/vol up"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("$HOME/.local/bin/vol down"),      { locked = true, repeating = true })
+hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("$HOME/.local/bin/vol mute"),     { locked = true, repeating = true })
 hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
@@ -362,22 +413,6 @@ hl.window_rule({
 require("themes.theme")
 require("animations")
 
----- EXPLICIT MONITOR ORDER (added 2026-08-21) ----
-hl.monitor({
-    output   = "DP-3",
-    mode     = "1920x1080@185",
-    position = "0x0",
-    scale    = "auto",
-})
-
-hl.monitor({
-    output   = "HDMI-A-1",
-    mode     = "1920x1080@144",
-    position = "1920x0",
-    scale    = "auto",
-})
-
-
 -- djclock: pixel clock widget, always visible, SUPER + K brings it forward
 hl.window_rule({
   -- name        = "djclock",
@@ -390,22 +425,22 @@ hl.window_rule({
   pin         = true,
 })
 
--- hl.bind("SUPER + K", hl.dsp.exec_cmd("/home/liam/.local/bin/djclock-start"))
+-- hl.bind("SUPER + K", hl.dsp.exec_cmd("$HOME/.local/bin/djclock-start"))
 
--- hl.on("hyprland.start", function() hl.exec_cmd("/home/liam/.local/bin/djclock-start") end)
+-- hl.on("hyprland.start", function() hl.exec_cmd("$HOME/.local/bin/djclock-start") end)
 
 -- screenshots (ported from legacy hyprland.conf)
-hl.bind("Print",         hl.dsp.exec_cmd("/home/liam/.local/bin/screenclip region"))
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("/home/liam/.local/bin/screenclip screen"))
-hl.bind("ALT + Print",   hl.dsp.exec_cmd("/home/liam/.local/bin/screenclip window"))
-hl.bind("CTRL + Print",  hl.dsp.exec_cmd("/home/liam/.local/bin/screenclip region --save"))
+hl.bind("Print",         hl.dsp.exec_cmd("$HOME/.local/bin/screenclip region"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("$HOME/.local/bin/screenclip screen"))
+hl.bind("ALT + Print",   hl.dsp.exec_cmd("$HOME/.local/bin/screenclip window"))
+hl.bind("CTRL + Print",  hl.dsp.exec_cmd("$HOME/.local/bin/screenclip region --save"))
 
-hl.on("hyprland.start", function() hl.exec_cmd("/home/liam/.local/bin/wall restore") end)
+hl.on("hyprland.start", function() hl.exec_cmd("$HOME/.local/bin/wall restore") end)
 hl.on("hyprland.start", function() hl.exec_cmd("waybar") end)
 
 -- wallpaper switcher
-hl.bind(mainMod .. " + W",         hl.dsp.exec_cmd("/home/liam/.local/bin/wall shuffle"))
-hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("/home/liam/.local/bin/wallpick"))
+hl.bind(mainMod .. " + W",         hl.dsp.exec_cmd("$HOME/.local/bin/wall shuffle"))
+hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("$HOME/.local/bin/wallpick"))
 
 -- frosted glass behind waybar pills
 hl.layer_rule({
@@ -416,7 +451,7 @@ hl.layer_rule({
 })
 
 -- keybind cheat sheet
-hl.bind(mainMod .. " + F1", hl.dsp.exec_cmd("/home/liam/.local/bin/keyhelp")) -- show this keybind list
+hl.bind(mainMod .. " + F1", hl.dsp.exec_cmd("$HOME/.local/bin/keyhelp")) -- show this keybind list
 
 -- frosted glass behind rofi menus (launcher, carousel, keybinds)
 hl.layer_rule({
@@ -429,8 +464,8 @@ hl.layer_rule({
 -- shiny border: rotate the silver gradient around the focused window
 hl.animation({ leaf = "borderangle", enabled = true, speed = 60, bezier = "linear", style = "loop" })
 
-hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("/home/liam/.local/bin/quick")) -- quick launch
-hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd("kitty --class viz -o confirm_os_window_close=0 -e cava -p /home/liam/.config/cava/viz.conf")) -- audio visualizer
+hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("$HOME/.local/bin/quick")) -- quick launch
+hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd("kitty --class viz -o confirm_os_window_close=0 -e cava -p $HOME/.config/cava/viz.conf")) -- audio visualizer
 -- SUPER+minus / SUPER+equal: any window steps through preset tile sizes, locked to its starting corner
 local vizState, VIZ_STEPS = {}, { {1,1}, {0.5,1}, {0.5,0.5}, {0.5,0.25}, {0.25,0.25} }
 local function pair(t) if type(t) ~= "table" then return nil end return t.x or t[1], t.y or t[2] end
@@ -516,9 +551,11 @@ hl.layer_rule({
 })
 
 -- projector mode (SUPER+F9): brighter/sharper/125% on the focused monitor
-hl.bind(mainMod .. " + F9", hl.dsp.exec_cmd("/home/liam/.local/bin/projector-mode"))
-package.loaded["projector"] = nil
-require("projector")
+if flags.projector then
+    hl.bind(mainMod .. " + F9", hl.dsp.exec_cmd("$HOME/.local/bin/projector-mode"))
+    -- written by projector-mode; empty when the projector is off
+    if slurp(cfgdir .. "/projector.lua") then load_file(cfgdir .. "/projector.lua") end
+end
 
 -- halo schedule panel: SUPER+T toggles, floats at the mouse
 hl.window_rule({
@@ -528,10 +565,10 @@ hl.window_rule({
   size  = { 492, 657 },
   move  = { "cursor_x-(window_w*0.5)", "cursor_y-(window_h*0.5)" },
 })
-hl.bind(mainMod .. " + T", function() hl.exec_cmd("/home/liam/.local/bin/sched") end)
+hl.bind(mainMod .. " + T", function() hl.exec_cmd("$HOME/.local/bin/sched") end)
 
 -- cursor trail overlay
-hl.on("hyprland.start", function() hl.exec_cmd("quickshell -p /home/liam/.config/quickshell/halotrail") end)
+hl.on("hyprland.start", function() hl.exec_cmd("quickshell -p $HOME/.config/quickshell/halotrail") end)
 
 -- halo quick commands: SUPER+X toggles, floats at the mouse
 hl.window_rule({
@@ -541,4 +578,4 @@ hl.window_rule({
   size  = { 492, 657 },
   move  = { "cursor_x-(window_w*0.5)", "cursor_y-(window_h*0.5)" },
 })
-hl.bind(mainMod .. " + X", function() hl.exec_cmd("/home/liam/.local/bin/halo-quick") end)
+hl.bind(mainMod .. " + X", function() hl.exec_cmd("$HOME/.local/bin/halo-quick") end)

@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # projector-mode: brighter/sharper/125% on the focused monitor (SUPER+F9); green/red dot for 5 s
+if ! "$HOME/.local/bin/halo-feature" projector; then
+  notify-send "Projector mode" "Not enabled on this machine (set projector = true in hypr/hosts)" 2>/dev/null || true; exit 0
+fi
 D="$HOME/.config/hypr"; P="$D/projector.lua"; S="$D/shaders"
 read -r ID NAME MODE POS < <(hyprctl monitors -j | python3 -c 'import json,sys; m=[x for x in json.load(sys.stdin) if x["focused"]][0]; print(m["id"], m["name"], "%dx%d@%d" % (m["width"], m["height"], round(m["refreshRate"])), "%dx%d" % (m["x"], m["y"]))')
 dot() { pkill -f 'quickshell/projdot'; sleep 0.4; PROJ_STATE="$1" PROJ_MON="$NAME" setsid -f quickshell -p "$HOME/.config/quickshell/projdot" >/dev/null 2>&1; }

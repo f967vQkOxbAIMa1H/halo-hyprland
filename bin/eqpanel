@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # eqpanel: toggle the Halo EQ panel (opens in place of the media panel)
+if ! "$HOME/.local/bin/halo-feature" eq; then
+  notify-send "EQ" "Not enabled on this machine (set eq = true in hypr/hosts)" 2>/dev/null || true; exit 0
+fi
 if pgrep -f 'quickshell/eqpanel' >/dev/null; then pkill -f 'quickshell/eqpanel'; exit 0; fi
 pkill -f 'quickshell.*mediapanel'
 setsid -f quickshell -p "$HOME/.config/quickshell/eqpanel" >/dev/null 2>&1

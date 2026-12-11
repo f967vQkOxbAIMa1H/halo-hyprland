@@ -1,2 +1,4 @@
 #!/bin/sh
-exec "$HOME/.local/share/halo-sched/venv/bin/python" "$HOME/.local/share/halo-sched/halo_sched.py" "$@"
+PY="$HOME/.local/share/halo-sched/venv/bin/python"
+[ -x "$PY" ] || PY=python3
+exec "$PY" "$HOME/.local/share/halo-sched/halo_sched.py" "$@"

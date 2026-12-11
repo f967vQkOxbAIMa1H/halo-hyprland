@@ -1,1 +1,1 @@
-sudo pacman -Syu && spicetify backup apply
+sudo pacman -Syu && { command -v spicetify >/dev/null && spicetify backup apply || true; }

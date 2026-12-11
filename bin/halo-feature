@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# halo-feature NAME       exit 0 when the feature flag is true in this machine's host file
+# halo-feature -v KEY     print the string value of KEY ("key = \"value\"") from the host file
+# The host file is hypr/hosts/<hostname>.lua, or hosts/default.lua when there is none.
+# HALO_HOST_FILE=path overrides the file (used by install.sh).
+set -u
+if [ -n "${HALO_HOST_FILE:-}" ]; then
+  f="$HALO_HOST_FILE"
+else
+  dir="${HALO_HOSTS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hosts}"
+  host=$(tr -d '[:space:]' < /proc/sys/kernel/hostname 2>/dev/null | tr '[:upper:]' '[:lower:]')
+  host=${host%%.*}
+  f="$dir/$host.lua"
+  { [ -n "$host" ] && [ -f "$f" ]; } || f="$dir/default.lua"
+fi
+[ -f "$f" ] || exit 1
+case "${1:-}" in
+  -v)
+    sed -nE "s/^[[:space:]]*${2:?usage: halo-feature -v KEY}[[:space:]]*=[[:space:]]*\"([^\"]*)\".*/\1/p" "$f" | head -n 1 ;;
+  "")
+    echo "usage: halo-feature NAME | halo-feature -v KEY" >&2; exit 2 ;;
+  *)
+    grep -Eq "^[[:space:]]*$1[[:space:]]*=[[:space:]]*true" "$f" ;;
+esac

@@ -52,7 +52,7 @@ grep -E '^\s*hl\.bind\(' "$L" | while IFS= read -r line; do
   l=$(sed -E "s/mainMod \.\. \"/\"$MOD/g; s/\"\s*\.\.\s*(i|tostring\(i\)|ws|n|key)\b/1-0\"/g; s/\"\s*\.\.\s*\"//g" <<<"$l")
   key=$(sed -E 's/^[^"]*"([^"]*)".*/\1/' <<<"$l")
   act=$(sed -E 's/^[^"]*"[^"]*"\s*,\s*//; s/\)\s*$//' <<<"$l")
-  act=$(sed -E 's/hl\.dsp\.exec_cmd\("([^"]*)"\)/run: \1/; s#/home/[^/ ]+/\.local/bin/##g; s/hl\.dsp\.//g' <<<"$act")
+  act=$(sed -E 's/hl\.dsp\.exec_cmd\("([^"]*)"\)/run: \1/; s#(/home/[^/ ]+|\$HOME|~)/\.local/bin/##g; s/hl\.dsp\.//g' <<<"$act")
   printf '%-34s %s\n' "$(name "$act" "$desc")" "$(pretty_key "$key")"
 done | rofi -dmenu -i -p "keybinds" -no-custom -theme "$HOME/.config/rofi/launcher.rasi" \
          -theme-str 'window {width: 52%;} listview {lines: 16;} element-text {font: "JetBrainsMono Nerd Font 11";}' >/dev/null
