@@ -68,7 +68,7 @@ share/               panel helpers
 Needs Arch Linux (or an Arch-based distro) with a working Hyprland 0.57+ setup. `install.sh` installs the packages the config uses (`pacman`, plus `paru` or `yay` for AUR packages if you have one — otherwise it lists them), backs up anything it would replace, then symlinks the configs and scripts from the checkout.
 
 ```bash
-git clone -b portable https://github.com/hamnocheese/halo-hyprland.git
+git clone -b portable https://github.com/f967vQkOxbAIMa1H/halo-hyprland.git
 cd halo-hyprland
 ./install.sh --dry-run    # prints everything it would do, changes nothing
 ./install.sh
