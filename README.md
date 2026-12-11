@@ -13,7 +13,7 @@ Minimal aesthetic daily-driver desktop: black-and-white, translucent, snap-tile 
 </table>
 
 
-> Hyprland 0.57 with a **Lua config** (`hypr/hyprland.lua`). Monitor names and audio devices are for my hardware — change them for yours.
+> Hyprland 0.57 with a **Lua config** (`hypr/hyprland.lua`). Everything machine-specific (monitors, audio devices, optional features) lives in one host file per machine, so the same config runs on my desktop and on other Arch installs.
 
 ## Features
 
@@ -50,6 +50,7 @@ Minimal aesthetic daily-driver desktop: black-and-white, translucent, snap-tile 
 
 ```
 config/hypr/         Hyprland (Lua), theme, shaders
+config/hypr/hosts/   one file per machine: monitors + feature flags (default.lua, halo.lua)
 config/waybar/       bar, styles, power menu
 config/rofi/         launcher + dropdown themes
 config/quickshell/   panels: tasksheet, quick commands, media, EQ, wallpaper picker, cursor trail
@@ -62,19 +63,45 @@ bin/                 scripts (wall, vol, quick, keyhelp, clockpanel, projector-m
 share/               panel helpers
 ```
 
-## Install
+## Install on your own machine
 
-There is no installer — copy what you want:
+Needs Arch Linux (or an Arch-based distro) with a working Hyprland 0.57+ setup. `install.sh` installs the packages the config uses (`pacman`, plus `paru` or `yay` for AUR packages if you have one — otherwise it lists them), backs up anything it would replace, then symlinks the configs and scripts from the checkout.
 
 ```bash
-cp -r config/* ~/.config/
-cp bin/* ~/.local/bin/
+git clone -b portable https://github.com/hamnocheese/halo-hyprland.git
+cd halo-hyprland
+./install.sh --dry-run    # prints everything it would do, changes nothing
+./install.sh
 ```
 
-Then reload with `hyprctl reload`.
+Options: `--dry-run`, `--yes` (no pacman prompts), `--no-packages` (link only). It is safe to run again. Replaced files go to `~/.config-backup-<timestamp>`. The links point into the checkout, so keep the folder where it is.
 
-**Main dependencies:** hyprland, waybar, rofi-wayland, quickshell, mako, kitty, starship, awww, mpvpaper, pipewire, wireplumber, playerctl, cava, grim, ffmpeg, wl-clipboard, libnotify, python, papirus-icon-theme, Inter and JetBrainsMono Nerd Font.
+**Host file.** The first run creates `config/hypr/hosts/<your-hostname>.lua` from `default.lua`, with `laptop` and `nvidia` switched on if it finds a battery or an NVIDIA card. Edit it for your monitors (`hyprctl monitors` lists the names), then run `./install.sh` again. If no file matches your hostname, `hosts/default.lua` is used (one auto-placed monitor, every feature off).
+
+**Feature flags** go in the host file, one `name = true/false` per line:
+
+| Flag | Turns on |
+|---|---|
+| `projector` | SUPER+F9 projector shader and its monitor rule |
+| `eq` | PipeWire EQ, EQ panel (set the output sink name in `config/pipewire`) |
+| `jbl` | Bluetooth speaker quick commands |
+| `boot_windows` | "Boot Windows" quick commands (`efibootmgr`) |
+| `wazuh` | Wazuh lab quick commands (Docker) |
+| `laptop` | touchpad settings, battery and backlight in Waybar |
+| `nvidia` | NVIDIA Wayland environment variables |
+| `wallpaper_engine` | reserved, nothing uses it yet |
+
+Quick commands for a disabled feature stay in the list but just say how to enable them.
+
+**Laptops.** Brightness and volume keys (`brightnessctl`, `wpctl`), tap-to-click and disable-while-typing, and battery and backlight modules in Waybar come with the `laptop` flag. For lid behaviour (suspend, ignore when docked) set `HandleLidSwitch` in `/etc/systemd/logind.conf`. NVIDIA needs a driver package (`nvidia-open-dkms` or `nvidia-dkms`) and `nvidia-drm.modeset=1`; the installer tells you if none is installed.
+
+**Manual install.** Copy `config/*` into `~/.config/` and `bin/*` into `~/.local/bin/`, and write a `config/hypr/hosts/<hostname>.lua`. Main dependencies: hyprland, waybar, rofi, quickshell, mako, kitty, starship, awww, mpvpaper, pipewire, wireplumber, playerctl, cava, grim, ffmpeg, wl-clipboard, libnotify, python, brightnessctl, papirus-icon-theme, Inter and JetBrainsMono Nerd Font.
+
+## Machines
+
+- **halo** — desktop, two monitors plus a projector, PipeWire EQ, Bluetooth speaker, Windows dual-boot, Wazuh lab. Host file: `hosts/halo.lua`.
+- **laptop** — next up; starts from `default.lua` with the `laptop` flag.
 
 ## Not included
 
-Wallpapers, personal tasks and calendar links, and anything private. The Tasksheet reads a calendar iCal link from `~/.config/halo-sched/ics_url` — add your own.
+Wallpapers, personal tasks and calendar links, and anything private. The Tasksheet reads a calendar iCal link from `~/.config/halo-sched/ics_url` — add your own. Scripts that live outside this repo (`screenclip`, `learn`, the wallpaper picker's thumbnail cache) are not installed, so those keys do nothing until you add them.
