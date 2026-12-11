@@ -5,3 +5,5 @@ tasks.json
 venv/
 __pycache__/
 state.json
+config/hypr/projector.lua
+config/hypr/shaders/projector.frag
