@@ -55,7 +55,23 @@ apply_video() {
   pgrep -x mpvpaper >/dev/null || { echo "mpvpaper failed to start - run: mpvpaper -o \"$MPV_OPTS\" DP-3 \"$1\"" >&2; exit 1; }
 }
 
+stop_wpe() { pkill -f linux-wallpaperengine 2>/dev/null || true; }
+wpe_scene() {
+  local id dir args=()
+  id=$(basename "$1" | sed -E 's/.*-([0-9]+)\.[A-Za-z]+$/\1/')
+  dir="${HOME}/Games/steamapps/workshop/content/431960/$id"
+  [ -d "$dir" ] || { echo "scene folder missing: $dir" >&2; return 1; }
+  stop_video; stop_awww
+  for o in $(outputs); do args+=(--screen-root "$o" --bg "$dir" --scaling fill); done
+  __GL_THREADED_OPTIMIZATIONS=0 setsid -f linux-wallpaperengine \
+    --assets-dir ${HOME}/Games/steamapps/common/wallpaper_engine/assets \
+    --silent --fps 30 --no-fullscreen-pause "${args[@]}" >/dev/null 2>&1
+  mkdir -p "$HOME/.cache/wall"; echo "$1" > "$HOME/.cache/wall/current"
+}
+
 apply() {
+  stop_wpe
+  case "$(basename "$1")" in wpe_scene-*) wpe_scene "$1"; return ;; esac
   local img w
   img=$(realpath "$1")
   [ -f "$img" ] || { echo "no such file: $1" >&2; exit 1; }

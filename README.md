@@ -78,3 +78,7 @@ Then reload with `hyprctl reload`.
 ## Not included
 
 Wallpapers, personal tasks and calendar links, and anything private. The Tasksheet reads a calendar iCal link from `~/.config/halo-sched/ics_url` — add your own.
+
+## Credits
+- Wallpaper carousel inspired by 43pr's ["That one desktop setup"](https://www.youtube.com/watch?v=kYZ5mkGuQEg) ([dotfiles](https://github.com/43PR/dotfiles)).
+- Carousel thumbnails use [hyprquickpaper](https://github.com/iamsurjog/hyprquickpaper) by iamsurjog (install it for `wallpick`).
