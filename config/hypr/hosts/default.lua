@@ -10,6 +10,7 @@ local flags = {
   jbl              = false, -- Bluetooth speaker quick commands
   boot_windows     = false, -- efibootmgr "boot Windows" quick commands
   wazuh            = false, -- Wazuh lab start/stop quick commands
+  recording        = false, -- SUPER+F7 screen record, SUPER+F8 voiceover
   laptop           = false, -- touchpad settings, plus battery and backlight modules in Waybar
   nvidia           = false, -- NVIDIA environment variables for Wayland
 }

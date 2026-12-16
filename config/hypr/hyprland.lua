@@ -579,3 +579,9 @@ hl.window_rule({
   move  = { "cursor_x-(window_w*0.5)", "cursor_y-(window_h*0.5)" },
 })
 hl.bind(mainMod .. " + X", function() hl.exec_cmd("$HOME/.local/bin/halo-quick") end)
+
+-- screen recording (SUPER+F7) and voiceover (SUPER+F8); host flag: recording
+if flags.recording then
+  hl.bind(mainMod .. " + F7", hl.dsp.exec_cmd("$HOME/.local/bin/rec"))
+  hl.bind(mainMod .. " + F8", hl.dsp.exec_cmd("$HOME/.local/bin/vo"))
+end

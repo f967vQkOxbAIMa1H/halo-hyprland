@@ -1,0 +1,7 @@
+#!/bin/bash
+# rec: toggle 60fps NVENC capture of the focused monitor (no audio)
+if pgrep -f '^gpu-screen-recorder' >/dev/null; then
+  pkill -INT -f '^gpu-screen-recorder'; notify-send -t 1500 rec saved; exit 0
+fi
+MON=$(hyprctl monitors | awk '/^Monitor/{m=$2} /focused: yes/{print m}')
+exec gpu-screen-recorder -w "$MON" -f 60 -fm cfr -k h264 -q very_high -c mp4 -o ~/Videos/sudo-kexec/clip-$(date +%H%M%S).mp4

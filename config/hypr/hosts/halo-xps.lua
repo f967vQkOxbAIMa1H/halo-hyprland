@@ -6,6 +6,7 @@ local flags = {
   jbl              = false,
   boot_windows     = false,
   wazuh            = false,
+  recording        = false, -- SUPER+F7 screen record, SUPER+F8 voiceover
   laptop           = true,
   nvidia           = false,
 }

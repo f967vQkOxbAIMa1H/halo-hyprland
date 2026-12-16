@@ -1,0 +1,7 @@
+#!/bin/bash
+# vo: toggle voiceover recording from the Yeti (falls back to default mic)
+if pgrep -f '^pw-record' >/dev/null; then
+  pkill -INT -f '^pw-record'; notify-send -t 1500 vo saved; exit 0
+fi
+MIC=$(pactl list short sources | grep -v monitor | grep -i yeti | cut -f2 | head -1)
+exec pw-record ${MIC:+--target "$MIC"} --rate 48000 ~/Videos/sudo-kexec/vo-$(date +%H%M%S).wav
