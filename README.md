@@ -1,6 +1,6 @@
-# halo — Hyprland on Arch
+# Halo - hyprland
 
-Minimal aesthetic daily-driver desktop: black-and-white, translucent, snap-tile Hyprland setup with custom panels and scripts built on Quickshell, Waybar and Rofi.
+My daily-driver Hyprland desktop on Arch: black and white, translucent glass, with snap-to-edge window sizing. The config is written in Lua (Hyprland 0.57) and the panels are custom Quickshell ones: a Tasksheet that syncs with Google Calendar, Quick Commands, a clock panel, and a media panel with a 6-band EQ. Waybar and Rofi handle the bar and menus, and wallpapers can be live videos. Everything machine-specific lives in one host file per machine, so it runs on other Arch installs, and `install.sh` sets it up in one command.
 
 <p align="center"><img src="assets/demo.gif" alt="halo demo" width="900"></p>
 <p align="center"><a href="assets/demo.mp4">Full demo video (MP4)</a></p>
@@ -109,3 +109,7 @@ Wallpapers, personal tasks and calendar links, and anything private. The Taskshe
 ## Credits
 - Wallpaper carousel inspired by 43pr's ["That one desktop setup"](https://www.youtube.com/watch?v=kYZ5mkGuQEg) ([dotfiles](https://github.com/43PR/dotfiles)).
 - Carousel thumbnails use [hyprquickpaper](https://github.com/iamsurjog/hyprquickpaper) by iamsurjog (install it for `wallpick`).
+
+## See also
+
+Bilröst - hyprland, a colour-shifting sibling setup (coming soon).
